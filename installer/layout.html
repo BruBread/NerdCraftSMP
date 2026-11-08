@@ -1,0 +1,400 @@
+<!doctype html>
+<!--
+  NerdCraft Installer: LAYOUT MOCKUP ONLY (no real install logic).
+  Everything here is meant to be rebuilt in Python tkinter/ttk:
+  flat Frames for panels and cards, ttk.Checkbutton, ttk.Entry + Browse,
+  ttk.Progressbar, a Text widget for the log, Back/Next buttons.
+  No web-only effects (no blur, gradients, shadows or fancy animation) on purpose.
+  The "dev" bar under the window only exists in the mock to preview states.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NerdCraft Installer</title>
+<style>
+  :root {
+    --bg: #04061a;
+    --win: #070b26;
+    --panel: #0b1233;
+    --panel-2: #101940;
+    --line: #1d2a5e;
+    --text: #eef1fb;
+    --muted: #a7b2d8;
+    --accent: #e3b538;
+    --accent-ink: #1a1300;
+    --accent-soft: #142057;
+    --warn: #f0894a;
+    --warn-soft: #3a2420;
+    --focus: #ffd866;
+  }
+  :root[data-theme="light"] {
+    --bg: #e6ebf8;
+    --win: #ffffff;
+    --panel: #f2f5fd;
+    --panel-2: #e2e8f8;
+    --line: #c3cdeb;
+    --text: #0f1a44;
+    --muted: #4b5784;
+    --accent: #c99a1e;
+    --accent-ink: #1a1300;
+    --accent-soft: #fbf0cf;
+    --warn: #b0441a;
+    --warn-soft: #fde5d9;
+    --focus: #2347b8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+    font: 14px/1.45 "Segoe UI", system-ui, sans-serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px;
+  }
+  .window { width: 820px; max-width: 100%; height: 560px; background: var(--win); border: 1px solid var(--line); display: flex; flex-direction: column; }
+  .titlebar { height: 32px; display: flex; align-items: center; justify-content: space-between; padding: 0 10px; background: var(--panel-2); border-bottom: 1px solid var(--line); font-size: 12px; }
+  .titlebar .dots span { display: inline-block; width: 28px; text-align: center; color: var(--muted); }
+  .steps { display: flex; gap: 4px; padding: 10px 20px 0; font-size: 12px; color: var(--muted); }
+  .steps span { flex: 1; padding: 4px 0; border-bottom: 3px solid var(--line); }
+  .steps span.on { color: var(--text); border-color: var(--accent); }
+  .steps span.skip { opacity: .4; }
+  main { flex: 1; overflow: auto; padding: 16px 20px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 14px; }
+  footer { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; border-top: 1px solid var(--line); background: var(--panel); }
+  button { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); padding: 7px 16px; cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  button:disabled { opacity: .4; cursor: default; }
+  button.small { padding: 4px 10px; font-size: 12px; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .card { text-align: left; padding: 18px; background: var(--panel); border: 2px solid var(--line); display: flex; flex-direction: column; gap: 8px; min-height: 230px; }
+  .card[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+  .card h2 { margin: 0; font-size: 18px; }
+  .card ul { margin: 0; padding-left: 18px; color: var(--muted); }
+  .tag { align-self: flex-start; font-size: 11px; padding: 2px 8px; background: var(--panel-2); border: 1px solid var(--line); }
+  .banner { padding: 10px 12px; margin-bottom: 14px; border: 1px solid var(--accent); background: var(--accent-soft); display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .banner.warn { border-color: var(--warn); background: var(--warn-soft); }
+  .quick { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; }
+  .quick .count { margin-left: auto; color: var(--muted); font-size: 12px; }
+  .feat { border: 1px solid var(--line); background: var(--panel); margin-bottom: 6px; }
+  .feat label { display: grid; grid-template-columns: 22px 170px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; cursor: pointer; }
+  .feat input { width: 16px; height: 16px; accent-color: var(--accent); }
+  .feat .name { font-weight: 600; }
+  .feat .desc { color: var(--muted); font-size: 13px; }
+  .feat .more { font-size: 12px; padding: 2px 8px; }
+  .feat .removes { display: none; padding: 0 10px 8px 42px; font-size: 12px; color: var(--muted); }
+  .feat.open .removes { display: block; }
+  .kept { margin-top: 10px; font-size: 12px; color: var(--muted); }
+  .field { display: flex; gap: 8px; margin: 6px 0 10px; }
+  .field input { flex: 1; font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); padding: 7px 10px; }
+  .note { color: var(--muted); font-size: 13px; }
+  dl.sum { display: grid; grid-template-columns: 150px 1fr; gap: 6px 12px; margin: 0 0 14px; padding: 12px; background: var(--panel); border: 1px solid var(--line); }
+  dl.sum dt { color: var(--muted); }
+  dl.sum dd { margin: 0; }
+  ol.prog { list-style: none; padding: 0; margin: 0 0 10px; display: flex; gap: 6px; font-size: 12px; }
+  ol.prog li { flex: 1; padding: 4px 6px; border: 1px solid var(--line); color: var(--muted); }
+  ol.prog li.doing { border-color: var(--accent); color: var(--text); }
+  ol.prog li.done { background: var(--accent-soft); color: var(--text); }
+  .bar { height: 14px; border: 1px solid var(--line); background: var(--panel); }
+  .bar div { height: 100%; width: 0; background: var(--accent); }
+  pre.log { height: 150px; overflow: auto; margin: 10px 0 0; padding: 8px; background: var(--panel); border: 1px solid var(--line); font: 12px/1.4 Consolas, monospace; color: var(--muted); }
+  ol.next { padding-left: 20px; }
+  ol.next li { margin-bottom: 8px; }
+  code { background: var(--panel-2); padding: 1px 5px; }
+  .h2 { font-size: 15px; margin: 16px 0 2px; }
+  .lnch { display: grid; grid-template-columns: 22px 190px 1fr; gap: 10px; align-items: start; padding: 7px 10px; border: 1px solid var(--line); background: var(--panel); margin: 6px 0; cursor: pointer; }
+  .lnch input { width: 16px; height: 16px; margin-top: 2px; accent-color: var(--accent); }
+  .lnch .desc { color: var(--muted); font-size: 12px; }
+  .lnch.missing { opacity: .5; cursor: default; }
+  .dev { width: 820px; max-width: 100%; display: flex; gap: 16px; font-size: 12px; color: var(--muted); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="window" role="application" aria-label="NerdCraft Installer mockup">
+  <div class="titlebar"><span>NerdCraft Installer</span><span class="dots" aria-hidden="true"><span>&#8212;</span><span>&#9633;</span><span>&#10005;</span></span></div>
+  <div class="steps" id="steps" aria-hidden="true">
+    <span>1. Version</span><span>2. Features</span><span>3. Folder</span><span>4. Install</span><span>5. Done</span>
+  </div>
+
+  <main>
+    <!-- 1. Welcome -->
+    <section data-screen="0">
+      <div class="banner" id="updBanner" hidden>
+        <span><b>Found your old install</b> in <code>%APPDATA%\.nerdcraft</code> (Potato, 2026-11-08). Your picks are filled in and your keybinds stay the same.</span>
+        <span class="tag">Update</span>
+      </div>
+      <h1>Welcome to NerdCraftSMP</h1>
+      <p class="sub">Pick whichever one your PC can handle. You can run this again later to switch.</p>
+      <div class="cards">
+        <button class="card" data-mode="full" aria-pressed="false">
+          <span class="tag">Good PC</span>
+          <h2>Full</h2>
+          <span>The full NerdCraftSMP experience</span>
+          <ul>
+            <li>Every animation, particle, wave and weather effect</li>
+            <li>About 665 MB of mods</li>
+            <li>Best with 16 GB of RAM</li>
+          </ul>
+        </button>
+        <button class="card" data-mode="potato" aria-pressed="false">
+          <span class="tag">8 GB RAM</span>
+          <h2>Potato</h2>
+          <span>Everything you need to join, just without it being pretty!</span>
+          <ul>
+            <li>Pick which extras you want to keep</li>
+            <li>Low graphics settings out of the box</li>
+            <li>Runs on 8 GB laptops</li>
+          </ul>
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. Potato features -->
+    <section data-screen="1" hidden>
+      <h1>Pick what to keep</h1>
+      <p class="sub">Ticked stuff gets installed. Unticked stuff doesn't.</p>
+      <div class="quick">
+        <button class="small" id="qRec">Recommended for 8 GB</button>
+        <button class="small" id="qAll">Select all</button>
+        <button class="small" id="qNone">Select none</button>
+        <span class="count" id="count"></span>
+      </div>
+      <div id="feats"></div>
+      <p class="kept">You always get: HUD Compass, Just Zoom, Dynamic Crosshair, roxy, JEI, the world map, voice chat, and the FPS mods (Sodium, ImmediatelyFast, FerriteCore, ModernFix, Entity Culling).</p>
+    </section>
+
+    <!-- 3. Install folder -->
+    <section data-screen="2" hidden>
+      <h1>Install folder</h1>
+      <p class="sub">NerdCraft goes in its own folder so it doesn't mess with your normal Minecraft.</p>
+      <label for="path">Folder</label>
+      <div class="field">
+        <input id="path" value="%APPDATA%\.nerdcraft">
+        <button id="browse">Browse...</button>
+      </div>
+      <p class="note" id="space">Needs about 900 MB. Free on C: 212 GB.</p>
+      <div class="banner warn" id="foreignWarn" hidden>
+        <span><b>There's already a different Minecraft install in here.</b> Its mods would get replaced, so pick an empty folder.</span>
+      </div>
+      <h2 class="h2">Your launchers</h2>
+      <p class="note">Pick which ones to set up. NeoForge gets installed for you.</p>
+      <div id="launchers"></div>
+      <p class="note">Using CurseForge, Modrinth or ATLauncher? You'll have to set those up yourself. The last page shows how.</p>
+    </section>
+
+    <!-- 4. Summary + install -->
+    <section data-screen="3" hidden>
+      <h1 id="sumTitle">Ready to install</h1>
+      <dl class="sum" id="sum"></dl>
+      <div id="progWrap" hidden>
+        <ol class="prog" id="prog"></ol>
+        <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bar"><div></div></div>
+        <pre class="log" id="log" aria-live="polite"></pre>
+      </div>
+    </section>
+
+    <!-- 5. Done -->
+    <section data-screen="4" hidden>
+      <h1>You're all set!</h1>
+      <p class="sub">How to play:</p>
+      <ol class="next" id="doneSteps"></ol>
+      <p class="note">Give Minecraft at least <b id="ram">4 GB</b> of RAM in your launcher.</p>
+      <button id="openFolder">Open folder</button>
+    </section>
+  </main>
+
+  <footer>
+    <button id="back">Back</button>
+    <span class="note" id="footNote"></span>
+    <button class="primary" id="next">Next</button>
+  </footer>
+</div>
+
+<div class="dev" aria-label="Mockup controls">
+  <span>Mock only:</span>
+  <label><input type="checkbox" id="devUpd"> existing install found</label>
+  <label><input type="checkbox" id="devForeign"> folder has other install</label>
+  <label><input type="checkbox" id="devNoJava"> no Java found</label>
+  <label><input type="checkbox" id="devNoPrism"> Prism not installed</label>
+  <label><input type="checkbox" id="devLight"> light theme</label>
+</div>
+
+<script>
+const FEATURES = [
+  ["anim", "Player animations", "Punchy swings, walk animations and 3D skin layers. Guns still animate.",
+   "Punchy, Punchy Moves, Punchy Puppies, Not Enough Animations, Entity Model Features, Entity Texture Features, 7 EMF compat addons, Touch n Motion, 3D Skin Layers, Fresh Animations + FA+ packs, Fluid & Foolish pack"],
+  ["particles", "Particles", "Extra leaves, dust and effect particles.", "Particular, Subtle Effects (particles also set to Minimal)"],
+  ["ocean", "Ocean & wakes", "Ship wakes, foam and spray. Waves stay, just flatter.", "Atmospherics: ship wakes, hull spray, sea foam, ocean spray, deck wash, shoreline swash off; wave quality 1"],
+  ["weather", "Weather visuals", "Falling leaves, sandstorms, fireflies and nicer clouds. It still rains and storms.", "Atmospherics weather events, river particles, glider trails; Better Clouds"],
+  ["cinematic", "Cinematic scenes", "Crafting and smelting right on the block. Off means normal menus.", "Cinematic Interactions: every scene turned off (the mod stays, the server needs it)"],
+  ["camera", "Camera effects", "Camera tilt, menu blur and screen effects.", "Camera Overhaul, Blur Perfected, Perception, Kerria"],
+  ["sound", "Sound extras", "Echoes, muffled sounds through walls and extra block sounds.", "Sound Physics Remastered, Sounds, Rolling Tones"],
+  ["lights", "Dynamic lights", "Torches in your hand light things up.", "Sodium Dynamic Lights"],
+  ["hud", "Fancy HUD", "Mob health bars, damage numbers, fancy tooltips and the loading screen.", "Visual Health, Immersive Damage Indicators, Tooltip Overhaul, Seamless Loading Screen"],
+  ["textures", "Texture packs", "Custom textures for mobs, ores, food and chests.", "Tissou's Zombie Pack, the Fresh packs, Recolourful Containers and the other resource packs"],
+];
+// [id, name, what the installer does]
+const LAUNCHERS = [
+  ["official", "Official Minecraft Launcher", "Adds a NerdCraft profile. Close the launcher first."],
+  ["sk", "SKlauncher", "Gets the same NerdCraft profile as the official launcher."],
+  ["tl", "TLauncher", "TLauncher only has one folder, so the pack goes in there. Your old mods and settings get moved to .minecraft\\nerdcraft-backup-2026-11-08 first."],
+  ["prism", "Prism Launcher / MultiMC", "Adds a NerdCraft instance. Prism grabs NeoForge on its own."],
+];
+const RECOMMENDED =["cinematic", "camera", "hud"];
+const REMEMBERED = ["cinematic", "hud", "sound"];
+
+const S = { screen: 0, mode: null, keep: new Set(), installing: false, installed: false, launch: new Set(["official", "sk", "tl", "prism"]) };
+const $ = id => document.getElementById(id);
+const screens = [...document.querySelectorAll("[data-screen]")];
+const found = id => !(id === "prism" && $("devNoPrism").checked);
+
+$("launchers").innerHTML = LAUNCHERS.map(([id, name, desc]) => `
+  <label class="lnch" id="l-${id}"><input type="checkbox" data-l="${id}"><b>${name}</b><span class="desc">${desc}</span></label>`).join("");
+
+$("feats").innerHTML = FEATURES.map(([id, name, desc, removes]) => `
+  <div class="feat" id="f-${id}">
+    <label><input type="checkbox" data-f="${id}"><span class="name">${name}</span><span class="desc">${desc}</span>
+      <button class="small more" type="button" aria-expanded="false" data-more="${id}">What's in it</button></label>
+    <div class="removes">${removes}</div>
+  </div>`).join("");
+
+document.addEventListener("click", e => {
+  const more = e.target.closest("[data-more]");
+  if (more) { e.preventDefault(); const f = $("f-" + more.dataset.more); f.classList.toggle("open"); more.setAttribute("aria-expanded", f.classList.contains("open")); return; }
+  const card = e.target.closest("[data-mode]");
+  if (card) { S.mode = card.dataset.mode; render(); }
+});
+document.addEventListener("change", e => {
+  if (e.target.dataset.f) { e.target.checked ? S.keep.add(e.target.dataset.f) : S.keep.delete(e.target.dataset.f); render(); }
+  if (e.target.dataset.l) { e.target.checked ? S.launch.add(e.target.dataset.l) : S.launch.delete(e.target.dataset.l); render(); }
+});
+$("devNoJava").onchange = render;
+$("devNoPrism").onchange = render;
+$("qRec").onclick = () => { S.keep = new Set(RECOMMENDED); render(); };
+$("qAll").onclick = () => { S.keep = new Set(FEATURES.map(f => f[0])); render(); };
+$("qNone").onclick = () => { S.keep = new Set(); render(); };
+$("browse").onclick = () => { $("path").value = "D:\\Games\\NerdCraft"; render(); };
+$("path").oninput = render;
+$("openFolder").onclick = () => alert("Would open the install folder in Explorer.");
+$("devUpd").onchange = e => {
+  if (e.target.checked) { S.mode = "potato"; S.keep = new Set(REMEMBERED); }
+  render();
+};
+$("devForeign").onchange = render;
+$("devLight").onchange = e => document.documentElement.dataset.theme = e.target.checked ? "light" : "dark";
+
+function order() { return S.mode === "potato" ? [0, 1, 2, 3, 4] : [0, 2, 3, 4]; }
+function go(dir) {
+  const o = order(), i = o.indexOf(S.screen);
+  S.screen = o[Math.max(0, Math.min(o.length - 1, i + dir))];
+  render();
+}
+$("back").onclick = () => go(-1);
+$("next").onclick = () => {
+  if (S.screen === 3 && !S.installed) return install();
+  if (S.screen === 4) return alert("Would close the installer.");
+  go(1);
+};
+
+const chosen = () => LAUNCHERS.filter(([id]) => found(id) && S.launch.has(id)).map(l => l[0]);
+const needsForge = () => chosen().some(id => id !== "prism");
+function progSteps() {
+  const s = ["Download pack", "Verify files"];
+  if (needsForge() && $("devNoJava").checked) s.push("Get Java");
+  if (needsForge()) s.push("Install NeoForge");
+  s.push("Install mods", "Apply configs", "Set up launchers", "Done");
+  return s;
+}
+
+function install() {
+  S.installing = true; render();
+  const names = progSteps();
+  $("prog").innerHTML = names.map(n => `<li>${n}</li>`).join("");
+  const steps = [...$("prog").children], log = $("log"), bar = $("bar");
+  const at = n => names.indexOf(n);
+  const ch = chosen();
+  const lines = [
+    [at("Download pack"), "Downloading pack from GitHub Releases (BruBread/NerdCraftSMP)..."],
+    [at("Download pack"), "pack.zip 612 / 612 MB"],
+    [at("Verify files"), "Checking 269 files against manifest.json... all good"],
+    ...(at("Get Java") >= 0 ? [[at("Get Java"), "No Java 21 found. Downloading portable Temurin JRE 21 (45 MB) to a temp folder..."]] : []),
+    ...(at("Install NeoForge") >= 0 ? [
+      [at("Install NeoForge"), "Downloading neoforge-21.1.250-installer.jar from maven.neoforged.net... SHA-1 ok"],
+      [at("Install NeoForge"), "Running NeoForge installer (install client)... done"]] : []),
+    [at("Install mods"), S.mode === "full" ? "Installing 269 mods" : `Installing ${269 - (FEATURES.length - S.keep.size) * 3} mods, skipping features you left out`],
+    [at("Apply configs"), S.mode === "full" ? "Copying owner's configs and controls" : "Applying Potato configs and options.txt"],
+    ...(ch.includes("official") || ch.includes("sk") ? [[at("Set up launchers"), "Backed up launcher_profiles.json; added profile \"NerdCraft\""]] : []),
+    ...(ch.includes("tl") ? [[at("Set up launchers"), "TLauncher: moved old mods, config, options.txt to nerdcraft-backup-2026-11-08; copied pack into .minecraft"]] : []),
+    ...(ch.includes("prism") ? [[at("Set up launchers"), "Prism: created instance \"NerdCraft\""]] : []),
+    ...(ch.length ? [] : [[at("Set up launchers"), "No launcher picked; skipping"]]),
+    [at("Done"), "Saved your choices to nerdcraft-install.json"],
+  ];
+  let n = 0;
+  const tick = () => {
+    const [step, text] = lines[n];
+    steps.forEach((li, k) => li.className = k < step ? "done" : k === step ? "doing" : "");
+    log.textContent += text + "\n"; log.scrollTop = log.scrollHeight;
+    const pct = Math.round((n + 1) / lines.length * 100);
+    bar.firstElementChild.style.width = pct + "%"; bar.setAttribute("aria-valuenow", pct);
+    if (++n < lines.length) return setTimeout(tick, 650);
+    steps.forEach(li => li.className = "done");
+    S.installing = false; S.installed = true; render();
+  };
+  log.textContent = ""; tick();
+}
+
+function render() {
+  const o = order(), upd = $("devUpd").checked;
+  screens.forEach(s => s.hidden = +s.dataset.screen !== S.screen);
+  [...$("steps").children].forEach((el, k) => {
+    el.className = k === S.screen ? "on" : (S.mode === "full" && k === 1 ? "skip" : "");
+  });
+  document.querySelectorAll("[data-mode]").forEach(c => c.setAttribute("aria-pressed", c.dataset.mode === S.mode));
+  document.querySelectorAll("[data-f]").forEach(c => c.checked = S.keep.has(c.dataset.f));
+  $("count").textContent = `${S.keep.size} of ${FEATURES.length} kept`;
+  $("updBanner").hidden = !upd;
+
+  const foreign = $("devForeign").checked;
+  $("foreignWarn").hidden = !foreign;
+  $("space").textContent = `Needs about ${S.mode === "potato" ? "600" : "900"} MB. Free on ${($("path").value[0] || "C").toUpperCase() === "D" ? "D: 1.1 TB" : "C: 212 GB"}.`;
+
+  const off = FEATURES.filter(f => !S.keep.has(f[0])).map(f => f[1]);
+  $("sumTitle").textContent = S.installed ? "Done!" : S.installing ? "Installing, hang tight..." : (upd ? "Ready to update" : "Ready to install");
+  $("sum").innerHTML = `
+    <dt>Version</dt><dd>${S.mode === "full" ? "Full" : "Potato"}</dd>
+    <dt>Folder</dt><dd><code>${$("path").value.replace(/</g, "&lt;")}</code></dd>
+    ${S.mode === "potato" ? `<dt>Left out</dt><dd>${off.length ? off.join(", ") : "Nothing"}</dd>
+    <dt>Graphics</dt><dd>Render distance 6, mipmaps 0, Fast graphics, no clouds or shadows, particles Minimal</dd>` :
+    `<dt>Includes</dt><dd>Everything</dd>`}
+    <dt>Download</dt><dd>GitHub Releases, about 612 MB</dd>`;
+  $("progWrap").hidden = !(S.installing || S.installed);
+  if (!S.installing && !S.installed) $("prog").innerHTML = progSteps().map(n => `<li>${n}</li>`).join("");
+
+  LAUNCHERS.forEach(([id]) => {
+    const row = $("l-" + id), box = row.querySelector("input"), ok = found(id);
+    row.classList.toggle("missing", !ok);
+    box.disabled = !ok; box.checked = ok && S.launch.has(id);
+    row.querySelector("b").textContent = LAUNCHERS.find(l => l[0] === id)[1] + (ok ? "" : " (not found)");
+  });
+
+  const ch = chosen(), path = $("path").value.replace(/</g, "&lt;"), done = [];
+  if (ch.includes("official") || ch.includes("sk")) done.push(`<b>Official launcher / SKlauncher:</b> pick the <b>NerdCraft</b> profile and hit Play.`);
+  if (ch.includes("tl")) done.push(`<b>TLauncher:</b> pick <b>neoforge-21.1.250</b> from the version list. Your old mods and settings are in <code>.minecraft\\nerdcraft-backup-2026-11-08</code>.`);
+  if (ch.includes("prism")) done.push(`<b>Prism / MultiMC:</b> start the <b>NerdCraft</b> instance. The first launch downloads NeoForge, so give it a minute.`);
+  done.push(`<b>Anything else:</b> make a NeoForge 21.1.250 profile and point its game folder at <code>${path}</code>.`);
+  $("doneSteps").innerHTML = done.map(d => `<li>${d}</li>`).join("");
+  $("sum").innerHTML += `<dt>Launchers</dt><dd>${ch.length ? ch.map(id => LAUNCHERS.find(l => l[0] === id)[1]).join(", ") : "None (manual setup)"}</dd>`;
+  $("ram").textContent = S.mode === "full" ? "6 GB" : "4 GB";
+
+  const back = $("back"), next = $("next");
+  back.disabled = S.screen === 0 || S.installing || S.installed;
+  next.disabled = (S.screen === 0 && !S.mode) || (S.screen === 2 && (foreign || !$("path").value.trim())) || S.installing;
+  next.textContent = S.screen === 4 ? "Close" : S.screen === 3 ? (S.installed ? "Next" : upd ? "Update" : "Install") : "Next";
+  $("footNote").textContent = S.screen === 0 && !S.mode ? "Pick one to continue" : "";
+}
+render();
+</script>
+</body>
+</html>
