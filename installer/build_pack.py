@@ -118,6 +118,9 @@ def auto_version(publish, out):
     return f"{today}-{n}"
 
 
+EXE = "NerdCraftInstaller.exe"  # attached to the same release so the site can link releases/download/pack/<EXE>
+
+
 def publish(out, names, prune):
     r = gh("release", "view", TAG, "--json", "assets", check=False)
     if r.returncode:
@@ -133,8 +136,12 @@ def publish(out, names, prune):
         print(f"  {min(i + 20, len(missing))}/{len(missing)}")
     gh("release", "upload", TAG, str(out / "manifest.json"), "--clobber")
     print("Uploaded manifest.json")
+    exe = out / EXE
+    if exe.is_file():
+        gh("release", "upload", TAG, str(exe), "--clobber")
+        print(f"Uploaded {EXE}")
     if prune:
-        stale = existing - names - {"manifest.json"}
+        stale = existing - names - {"manifest.json", EXE}
         for n in sorted(stale):
             gh("release", "delete-asset", TAG, n, "-y")
         print(f"Pruned {len(stale)} unused asset(s)")
