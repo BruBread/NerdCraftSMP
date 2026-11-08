@@ -6,3 +6,4 @@ dist/
 .env
 Thumbs.db
 desktop.ini
+publish.bat
