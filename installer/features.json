@@ -1,0 +1,110 @@
+{
+  "minecraft": "1.21.1",
+  "neoforge": "21.1.250",
+  "features": [
+    {
+      "id": "anim", "name": "Player animations",
+      "desc": "Punchy swings, walk animations and 3D skin layers. Guns still animate.",
+      "contents": "Punchy, Punchy Moves, Punchy Puppies, Not Enough Animations, Entity Model Features, Entity Texture Features, 7 EMF compat addons, Touch n Motion, 3D Skin Layers, Fresh Animations + FA+ packs, Fluid & Foolish pack",
+      "recommended": false,
+      "jars": ["punchy-3", "punchy-moves", "punchy_puppies", "notenoughanimations", "entity_model_features", "entity_texture_features", "emf_compat_", "touch_n_motion", "skinlayers3d"],
+      "packs": ["FA+All_Extensions", "FreshAnimations", "Fluid & Foolish"],
+      "patches": [
+        {"file": "config/nerdanimations.properties", "format": "properties", "set": {"cosmetics": "false"}}
+      ]
+    },
+    {
+      "id": "particles", "name": "Particles",
+      "desc": "Extra leaves, dust and effect particles.",
+      "contents": "Particular, Subtle Effects (particles also set to Minimal)",
+      "recommended": false,
+      "jars": ["particular", "SubtleEffects"]
+    },
+    {
+      "id": "ocean", "name": "Ocean & wakes",
+      "desc": "Ship wakes, foam and spray. Waves stay, just flatter.",
+      "contents": "Atmospherics: ship wakes, hull spray, sea foam, ocean spray, deck wash, shoreline swash off; wave quality 1",
+      "recommended": false,
+      "patches": [
+        {"file": "config/aeronauticswinds-client.toml", "format": "toml", "set": {
+          "ocean.waterWaveQuality": 1, "ocean.seaFoam": false, "ocean.shorelineSwash": false,
+          "ocean.oceanSpray": false, "ocean.deckWash": false, "ocean.shipWakes": false,
+          "ocean.hullSpray": false, "ocean.greenWater": false}}
+      ]
+    },
+    {
+      "id": "weather", "name": "Weather visuals",
+      "desc": "Falling leaves, sandstorms, fireflies and nicer clouds. It still rains and storms.",
+      "contents": "Atmospherics weather events, river particles, glider trails; Better Clouds",
+      "recommended": false,
+      "jars": ["better-clouds"],
+      "patches": [
+        {"file": "config/aeronauticswinds-client.toml", "format": "toml", "set": {
+          "particles.enableWeatherEventVisuals": false, "particles.riverParticles": false,
+          "particles.enableGliderTrailParticles": false}}
+      ]
+    },
+    {
+      "id": "cinematic", "name": "Cinematic scenes",
+      "desc": "Crafting and smelting right on the block. Off means normal menus.",
+      "contents": "Cinematic Interactions: every scene turned off (the mod stays, the server needs it)",
+      "recommended": true,
+      "patches": [
+        {"file": "config/cinematic-client.toml", "format": "toml", "set": {
+          "scenes.blocks.table": false, "scenes.blocks.furnace": false, "scenes.blocks.smoker": false,
+          "scenes.blocks.blast_furnace": false, "scenes.blocks.enchanting": false, "scenes.blocks.anvil": false,
+          "scenes.blocks.grindstone": false, "scenes.blocks.smithing": false, "scenes.blocks.stonecutter": false,
+          "scenes.blocks.loom": false, "scenes.blocks.cartography": false, "scenes.blocks.brewing": false,
+          "scenes.blocks.crafter": false, "scenes.blocks.campfire": false, "scenes.blocks.lectern": false,
+          "scenes.blocks.beacon": false, "scenes.blocks.jukebox": false, "scenes.blocks.chiseled_bookshelf": false}}
+      ]
+    },
+    {
+      "id": "camera", "name": "Camera effects",
+      "desc": "Camera tilt, menu blur and screen effects.",
+      "contents": "Camera Overhaul, Blur Perfected, Perception, Kerria",
+      "recommended": true,
+      "jars": ["CameraOverhaul", "blurperfected", "Perception", "Kerria"]
+    },
+    {
+      "id": "sound", "name": "Sound extras",
+      "desc": "Echoes, muffled sounds through walls and extra block sounds.",
+      "contents": "Sound Physics Remastered, Sounds, Rolling Tones",
+      "recommended": false,
+      "jars": ["sound-physics-remastered", "sounds-", "rolling-tones"]
+    },
+    {
+      "id": "lights", "name": "Dynamic lights",
+      "desc": "Torches in your hand light things up.",
+      "contents": "Sodium Dynamic Lights",
+      "recommended": false,
+      "jars": ["sodiumdynamiclights"]
+    },
+    {
+      "id": "hud", "name": "Fancy HUD",
+      "desc": "Mob health bars, damage numbers, fancy tooltips and the loading screen.",
+      "contents": "Visual Health, Immersive Damage Indicators, Tooltip Overhaul, Seamless Loading Screen",
+      "recommended": true,
+      "jars": ["visualhealth", "immersivedamageindicators", "tooltipoverhaul", "seamless-loading-screen"]
+    },
+    {
+      "id": "textures", "name": "Texture packs",
+      "desc": "Custom zombie textures.",
+      "contents": "Tissou's Zombie Pack",
+      "recommended": false,
+      "packs": ["TZP_"]
+    }
+  ],
+  "potato_options": {
+    "renderDistance": "6",
+    "simulationDistance": "6",
+    "mipmapLevels": "0",
+    "graphicsMode": "0",
+    "renderClouds": "\"false\"",
+    "entityShadows": "false",
+    "particles": "2",
+    "biomeBlendRadius": "0",
+    "entityDistanceScaling": "0.5"
+  },
+  "keep_on_update": ["options.txt", "servers.dat"]
+}
