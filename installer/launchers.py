@@ -30,6 +30,36 @@ class LauncherError(Exception):
     pass
 
 
+# Same G1 tuning SKlauncher uses; G1NewSizePercent needs the experimental unlock.
+G1_ARGS = ("-XX:+UseG1GC -XX:+UnlockExperimentalVMOptions -XX:G1NewSizePercent=20 "
+           "-XX:G1ReservePercent=20 -XX:MaxGCPauseMillis=50 -XX:G1HeapRegionSize=16M")
+
+
+def system_ram_gb() -> float:
+    import ctypes
+
+    class MEMORYSTATUSEX(ctypes.Structure):
+        _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong),
+                    ("ullTotalPhys", ctypes.c_ulonglong), ("ullAvailPhys", ctypes.c_ulonglong),
+                    ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
+                    ("ullTotalVirtual", ctypes.c_ulonglong), ("ullAvailVirtual", ctypes.c_ulonglong),
+                    ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+    s = MEMORYSTATUSEX(dwLength=ctypes.sizeof(MEMORYSTATUSEX))
+    ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(s))
+    return s.ullTotalPhys / 2**30
+
+
+def heap_gb(ram_gb: float | None = None) -> int:
+    """Max Java heap for this pack: 8 GB PC -> 4, 12 GB -> 5, 16 GB+ -> 6.
+    Windows reports a bit under the sticker size (an 8 GB laptop shows ~7.4), hence the cut-offs."""
+    ram = system_ram_gb() if ram_gb is None else ram_gb
+    return 4 if ram < 11 else 5 if ram < 15 else 6
+
+
+def java_args(ram_gb: float | None = None) -> str:
+    return f"-Xmx{heap_gb(ram_gb)}G {G1_ARGS}"
+
+
 @dataclass
 class Launcher:
     id: str
@@ -207,7 +237,7 @@ def add_profile(mc_dir: Path, game_dir: Path, version_id: str, name: str = "Nerd
         shutil.copy2(f, f.with_name(f.name + ".nerdcraft-bak"))
         old = data.setdefault("profiles", {}).get("nerdcraft", {})
         data["profiles"]["nerdcraft"] = {**old, "name": name, "type": "custom", "lastVersionId": version_id,
-                                         "gameDir": str(game_dir), "icon": "Furnace",
+                                         "gameDir": str(game_dir), "icon": "Furnace", "javaArgs": java_args(),
                                          "created": old.get("created", now), "lastUsed": now}
         f.write_text(json.dumps(data, indent=2), encoding="utf-8")
 
@@ -235,6 +265,10 @@ def create_prism_instance(instances_dir: Path, game_dir: Path, mc: str, neoforge
     cfg = inst / "instance.cfg"
     if not cfg.exists():
         cfg.write_text(f"InstanceType=OneSix\nname={name}\niconKey=default\n", encoding="utf-8")
+    mem = {"OverrideMemory": "true", "MaxMemAlloc": str(heap_gb() * 1024),
+           "OverrideJavaArgs": "true", "JvmArgs": G1_ARGS}
+    lines = [l for l in cfg.read_text(encoding="utf-8").splitlines() if l.partition("=")[0] not in mem]
+    cfg.write_text("\n".join(lines + [f"{k}={v}" for k, v in mem.items()]) + "\n", encoding="utf-8")
     pack = {"formatVersion": 1, "components": [
         {"uid": "net.minecraft", "version": mc, "important": True},
         {"uid": "net.neoforged", "version": neoforge}]}
@@ -258,6 +292,8 @@ if __name__ == "__main__":
     java = find_java()
     print("java:", java, _java_major(java) if java else None)
     assert java and _java_major(java) >= 21
+    assert [heap_gb(r) for r in (7.4, 7.9, 11.8, 15.4, 31.9)] == [4, 4, 5, 6, 6]
+    print("ram:", round(system_ram_gb(), 1), "GB ->", java_args())
 
     with tempfile.TemporaryDirectory() as t:
         t = Path(t)
@@ -271,6 +307,7 @@ if __name__ == "__main__":
         d = json.loads((mc / "launcher_profiles.json").read_text())
         assert d["settings"] == {"x": 1} and d["profiles"]["keep"] == {"name": "Other"}
         assert d["profiles"]["nerdcraft"]["gameDir"] == str(game)
+        assert d["profiles"]["nerdcraft"]["javaArgs"].startswith("-Xmx")
         assert (mc / "launcher_profiles.json.nerdcraft-bak").exists()
 
         (mc / "mods").mkdir(); (mc / "options.txt").write_text("a:b")
@@ -281,6 +318,8 @@ if __name__ == "__main__":
         assert (inst / "minecraft" / "marker.txt").exists()
         assert json.loads((inst / "mmc-pack.json").read_text())["components"][1]["version"] == "21.1.250"
         create_prism_instance(t / "instances", game, "1.21.1", "21.1.250")  # re-run keeps junction
+        cfg = (inst / "instance.cfg").read_text()
+        assert cfg.count("MaxMemAlloc=") == 1 and "OverrideMemory=true" in cfg and "name=NerdCraft" in cfg
         os.rmdir(inst / "minecraft")  # remove junction only, never the target
 
         vid = install_neoforge(java, t / "nf", "21.1.250", lambda s: None)
