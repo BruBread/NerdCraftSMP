@@ -293,6 +293,22 @@ def apply_patch(game_dir, patch, log=print):
     path.write_text(text, encoding="utf-8")
 
 
+def keep_own_controls(pack_text, own_text):
+    """The pack's options.txt, but every key_ bind the player already had keeps the player's value.
+    Pack binds only fill keys the player never had (a fresh folder, or mods new to them)."""
+    own = {}
+    for line in own_text.splitlines():
+        key, sep, val = line.partition(":")
+        if sep and key.startswith("key_"):
+            own[key] = val
+    lines = []
+    for line in pack_text.splitlines():
+        key = line.partition(":")[0]
+        lines.append(f"{key}:{own.pop(key)}" if key in own else line)
+    lines += [f"{k}:{v}" for k, v in own.items()]  # the player's binds for mods the pack lacks
+    return "\n".join(lines) + "\n"
+
+
 def filter_resource_packs(game_dir):
     """Drop file/X entries from options.txt whose resourcepacks/X is missing."""
     opts = Path(game_dir) / "options.txt"
@@ -334,10 +350,14 @@ def _backup_move(src, backup_dir, rel):
 
 # ---------------------------------------------------------------- install
 
-def install_files(m, mode, keep, game_dir, todo, objects, launcher_ids=(), log=print, progress=_noop, step=_noop):
-    """Put the selected pack files into one game dir. Returns the backup dir used (may not exist)."""
+def install_files(m, mode, keep, game_dir, todo, objects, launcher_ids=(), log=print, progress=_noop, step=_noop,
+                  own_options=None):
+    """Put the selected pack files into one game dir. Returns the backup dir used (may not exist).
+    own_options: the player's options.txt text from before the install (None = read it from game_dir)."""
     game_dir = Path(game_dir)
     game_dir.mkdir(parents=True, exist_ok=True)
+    if own_options is None and (game_dir / "options.txt").is_file():
+        own_options = (game_dir / "options.txt").read_text(encoding="utf-8", errors="replace")
     root = game_dir.resolve()
     old = read_state(game_dir)
     files = plan_install(m, mode, keep)
@@ -380,6 +400,10 @@ def install_files(m, mode, keep, game_dir, todo, objects, launcher_ids=(), log=p
         for z in zips.values():
             z.close()
     log(f"Installed {len(todo)} new or changed files ({len(files)} in the pack)")
+    if wrote_options and own_options:
+        opts = game_dir / "options.txt"
+        opts.write_text(keep_own_controls(opts.read_text(encoding="utf-8"), own_options), encoding="utf-8")
+        log("Kept your own controls")
 
     step("Apply configs")
     if mode == "potato":
@@ -440,11 +464,14 @@ def install(m, mode, keep, game_dir, launcher_ids, log=print, progress=_noop, st
         for mc_dir in dict.fromkeys(det[i].mc_dir for i in ids if i in FORGE_LAUNCHERS):
             result["version_id"] = launchers.install_neoforge(java, mc_dir, m["neoforge"], log)
 
+    # Read the player's controls first: the TLauncher backup moves options.txt away.
+    own = {t: (t / "options.txt").read_text(encoding="utf-8", errors="replace") if (t / "options.txt").is_file() else ""
+           for t in targets}
     if tl_backup:
         result["tl_backup"] = launchers.backup_for_tlauncher(targets[-1], log)
     for t in targets:
         log(f"Installing into {t}")
-        install_files(m, mode, keep, t, todo[t], objects, ids, log, progress, step)
+        install_files(m, mode, keep, t, todo[t], objects, ids, log, progress, step, own_options=own[t])
     result["targets"] = [str(t) for t in targets]
 
     step("Set up launchers")
@@ -554,6 +581,16 @@ def _selftest():
         game0 = tmp / "game0"
         install(m, "potato", [], game0, [], log=_noop, cache_dir=tmp / "cache0")
         assert (game0 / "mods" / "keep.jar").read_bytes() == b"keep"
+
+        # First install into a folder that already has options.txt: the player's own binds win.
+        gameo = tmp / "gameo"
+        gameo.mkdir()
+        (gameo / "options.txt").write_text("key_key.jump:key.keyboard.j\nkey_key.other.mod:key.keyboard.k\nfov:0.5\n")
+        install(m, "full", [], gameo, [], log=_noop, cache_dir=tmp / "cache0")
+        opts = (gameo / "options.txt").read_text()
+        assert "key_key.jump:key.keyboard.j" in opts and "key.keyboard.space" not in opts, opts
+        assert "key_key.other.mod:key.keyboard.k" in opts and "renderDistance:12" in opts, opts
+        assert keep_own_controls("key_a:1\nkey_b:2\n", "") == "key_a:1\nkey_b:2\n"
 
         # Pretend the objects live on a server: count real fetches.
         m["base_url"] = "https://example.invalid/pack/"
