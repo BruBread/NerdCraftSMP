@@ -360,6 +360,8 @@ def main():
         "patches_when_off": {f["id"]: f["patches"] for f in features if f.get("patches")},
         "potato_options": spec["potato_options"],
         "keep_on_update": spec["keep_on_update"],
+        # The nerdupdate mod runs this exe after the game closes; it refuses to without a matching hash.
+        "installer_sha256": sha256_file(out / EXE) if (out / EXE).exists() else None,
     }
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     size = sum((objs / n).stat().st_size for n in names)
