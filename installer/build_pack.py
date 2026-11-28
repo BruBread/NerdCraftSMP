@@ -187,6 +187,11 @@ def announce(old, new):
     desc += f"\n\nRun the installer again to update. It only downloads what changed.\n[Download installer]({RELEASE_URL}{EXE})"
     body = {"username": "NerdCraft Updates",
             "embeds": [{"title": f"📦 Pack {new['pack_version']}", "description": desc, "color": 0xE8B64C}]}
+    try:  # ping the Update Pings role made by discord/post.py
+        role = json.loads((HERE.parent / "discord" / "messages.json").read_text())["ping_role"]
+        body |= {"content": f"<@&{role}>", "allowed_mentions": {"roles": [role]}}
+    except (OSError, ValueError, KeyError):
+        pass
     try:
         req = urllib.request.Request(WEBHOOK_FILE.read_text().strip(), data=json.dumps(body).encode(), method="POST",
                                      headers={"Content-Type": "application/json", "User-Agent": "nerdcraft-publish"})

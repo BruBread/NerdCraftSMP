@@ -4,6 +4,9 @@
     python discord/post.py --dry      # show what would be posted
     python discord/post.py --webhook  # also create the #updates webhook for build_pack.py
 
+Also makes the "Update Pings" role and the react-to-subscribe post in #updates (role id saved as
+"ping_role"). nerdinvite's ReactRole hands the role out; build_pack.py pings it on every publish.
+
 The bot token is read from Downloads\\yes.txt at run time and never written anywhere.
 Message ids live in discord/messages.json so a rerun edits instead of reposting.
 """
@@ -12,6 +15,7 @@ import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -31,7 +35,10 @@ POSTS = {
     "how-to-join.md": ("how-to-join", [("Download installer", INSTALLER, "⬇️"),
                                        ("VirusTotal", "https://www.virustotal.com/gui/home/upload", "🛡️"),
                                        ("Connection fix", FIX, "🌐")], True),
+    "update-pings.md": ("updates", [], True),
 }
+PING_ROLE = "Update Pings"
+PING_EMOJI = "🔔"
 
 
 def token():
@@ -75,6 +82,20 @@ def buttons(spec):
                                        for label, url, emo in spec]}]
 
 
+def ping_role(tok, ids, chans):
+    """Find or make the Update Pings role and put the bot's own bell on the subscribe post."""
+    roles = {r["id"]: r for r in api(tok, "GET", f"/guilds/{GUILD}/roles")}
+    role = roles.get(ids.get("ping_role")) or next((r for r in roles.values() if r["name"] == PING_ROLE), None)
+    if not role:
+        role = api(tok, "POST", f"/guilds/{GUILD}/roles",
+                   {"name": PING_ROLE, "color": COLOR, "hoist": False, "mentionable": False})
+        print(f"created role {PING_ROLE}")
+    ids["ping_role"] = role["id"]
+    if ids.get("update-pings.md"):
+        emo = urllib.parse.quote(PING_EMOJI)
+        api(tok, "PUT", f"/channels/{chans['updates']}/messages/{ids['update-pings.md']}/reactions/{emo}/@me")
+
+
 def main():
     dry = "--dry" in sys.argv
     tok = token()
@@ -99,6 +120,7 @@ def main():
                 api(tok, "PUT", f"/channels/{cid}/pins/{msg['id']}")
         ids[fname] = msg["id"]
     if not dry:
+        ping_role(tok, ids, chans)
         IDS.write_text(json.dumps(ids, indent=2) + "\n")
     if "--webhook" in sys.argv and not dry:
         if WEBHOOK_FILE.exists():
