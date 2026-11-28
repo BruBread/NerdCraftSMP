@@ -4,7 +4,7 @@ python build_pack.py --mc "C:\\Users\\user\\AppData\\Roaming\\.minecraft" \
     --server-mods "C:\\Users\\user\\Desktop\\mcserver\\mods" [--version 2026.11.08-1] [--out dist]
     [--dry-run] [--publish [--prune]]
 """
-import argparse, datetime, hashlib, json, re, shutil, subprocess, sys, tomllib, zipfile
+import argparse, datetime, hashlib, json, re, shutil, subprocess, sys, tomllib, urllib.request, zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -145,6 +145,55 @@ def publish(out, names, prune):
         for n in sorted(stale):
             gh("release", "delete-asset", TAG, n, "-y")
         print(f"Pruned {len(stale)} unused asset(s)")
+
+
+WEBHOOK_FILE = Path(__file__).resolve().parent / "discord_webhook.txt"  # git-ignored; made by discord/post.py --webhook
+
+
+def live_manifest():
+    """The manifest players currently get, or {} if there is none yet."""
+    r = gh("release", "download", TAG, "-p", "manifest.json", "-O", "-", check=False)
+    return json.loads(r.stdout) if r.returncode == 0 else {}
+
+
+def mod_changes(old, new):
+    """(added, updated, removed) mod jar names. Same name with a new version number counts as updated."""
+    def jars(m):
+        return {Path(f["path"]).name for f in m.get("files", []) if f["path"].startswith("mods/")}
+
+    def stem(name):
+        return re.sub(r"[-_+ ]v?\d+\.\d.*$", "", re.sub(r"\.jar$", "", name)).lower()
+
+    gone, fresh = jars(old) - jars(new), jars(new) - jars(old)
+    gone_stems = {stem(n) for n in gone}
+    updated = sorted(n for n in fresh if stem(n) in gone_stems)
+    upd_stems = {stem(n) for n in updated}
+    return (sorted(n for n in fresh if stem(n) not in gone_stems), updated,
+            sorted(n for n in gone if stem(n) not in upd_stems))
+
+
+def announce(old, new):
+    """Posts the update to Discord #updates. Never fails the publish."""
+    if not WEBHOOK_FILE.is_file():
+        print("No discord_webhook.txt, skipping the Discord post")
+        return
+    added, updated, removed = mod_changes(old, new)
+    names = lambda xs: ", ".join(re.sub(r"\.jar$", "", x) for x in xs)
+    lines = [f"{icon} **{label}:** {names(xs)}" for icon, label, xs in
+             (("➕", "Added", added), ("🔄", "Updated", updated), ("➖", "Removed", removed)) if xs]
+    desc = "\n".join(lines) or "Config and resource tweaks, no mod changes."
+    if len(desc) > 3500:
+        desc = desc[:3500] + "…"
+    desc += f"\n\nRun the installer again to update. It only downloads what changed.\n[Download installer]({RELEASE_URL}{EXE})"
+    body = {"username": "NerdCraft Updates",
+            "embeds": [{"title": f"📦 Pack {new['pack_version']}", "description": desc, "color": 0xE8B64C}]}
+    try:
+        req = urllib.request.Request(WEBHOOK_FILE.read_text().strip(), data=json.dumps(body).encode(), method="POST",
+                                     headers={"Content-Type": "application/json", "User-Agent": "nerdcraft-publish"})
+        urllib.request.urlopen(req, timeout=20).close()
+        print("Posted the update to Discord #updates")
+    except Exception as e:
+        print(f"Discord post failed ({e}); the pack itself was published fine")
 
 
 def enabled_packs(options_raw):
@@ -317,7 +366,9 @@ def main():
     print(f"\nWrote {version}: {len(names)} objects ({size / 1e6:.0f} MB, bundle {bundle['size'] / 1e6:.1f} MB) "
           f"in {objs} + manifest.json")
     if a.publish:
+        old = live_manifest()  # before publish() replaces it
         publish(out, names, a.prune)
+        announce(old, manifest)
     else:
         print("Local build (base_url objects/). Publish with --publish.")
     return 0
@@ -327,4 +378,8 @@ if __name__ == "__main__":
     assert scrub_options("lastServer:x\nkey_a:1\nkey_a:2\nfov:0") == "key_a:1\nfov:0\n"
     assert scrub_options("key_key.punchy.inspect:key.mouse.middle\n").endswith("key_key.nerdanimations.inspect:key.mouse.middle\n")
     assert asset_name("abcdef0123456789", "Fluid & Foolish 1.0+x.zip") == "abcdef0123-Fluid___Foolish_1.0_x.zip"
+    _m = lambda *ns: {"files": [{"path": "mods/" + n} for n in ns]}
+    assert mod_changes(_m("create-6.0.9.jar", "old-1.0.jar", "Enhanced-Celestials-2-Core-NeoForge-1.21.1-2.0.3.3.jar"),
+                       _m("create-6.0.10.jar", "new-2.0.jar", "Enhanced-Celestials-2-Core-NeoForge-1.21.1-2.0.3.3.jar")) \
+        == (["new-2.0.jar"], ["create-6.0.10.jar"], ["old-1.0.jar"])
     sys.exit(main())
