@@ -29,6 +29,8 @@ The installer sets your RAM for you. On TLauncher, set at least **4 GB** (**6 GB
 Multiplayer → Add Server → `nerdcraft.usga.me`
 > Doesn't connect? Use `185.207.166.49:19007` instead.
 
+> Lagging, stuck loading, or falling through the world? Hit the **Lag fix (WARP)** button and run the file. It installs Cloudflare WARP, which takes a better route to the server. Leave WARP on while you play, and don't click Update if it asks.
+
 The first time you join, you draw an unlock pattern. That pattern is your password, so remember it.
 
 **Updating**

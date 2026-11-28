@@ -22,13 +22,15 @@ WEBHOOK_FILE = HERE.parent / "installer" / "discord_webhook.txt"
 SECRETS = Path.home() / "Downloads" / "yes.txt"
 COLOR = 0xE8B64C  # NerdCraft gold
 INSTALLER = "https://github.com/BruBread/NerdCraftSMP/releases/download/pack/NerdCraftInstaller.exe"
+WARP = "https://github.com/BruBread/NerdCraftSMP/releases/download/pack/NerdCraft-WARP.bat"
 
 # file -> (channel name, link buttons, pin)
 POSTS = {
     "welcome.md": ("welcome", [], True),
     "rules.md": ("rules", [], True),
     "how-to-join.md": ("how-to-join", [("Download installer", INSTALLER, "⬇️"),
-                                       ("VirusTotal", "https://www.virustotal.com/gui/home/upload", "🛡️")], True),
+                                       ("VirusTotal", "https://www.virustotal.com/gui/home/upload", "🛡️"),
+                                       ("Lag fix (WARP)", WARP, "🌐")], True),
 }
 
 
