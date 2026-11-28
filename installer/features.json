@@ -1,6 +1,6 @@
 {
   "minecraft": "1.21.1",
-  "neoforge": "21.1.250",
+  "neoforge": "21.1.258",
   "features": [
     {
       "id": "anim", "name": "Player animations",

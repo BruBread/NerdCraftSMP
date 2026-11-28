@@ -510,7 +510,7 @@ def _selftest():
                 files.append({"path": k, "sha256": hashlib.sha256(v).hexdigest(), "size": len(v),
                               "feature": feat.get(k), "asset": None, "in": bname})
             m = {
-                "format": 2, "pack_version": "test", "minecraft": "1.21.1", "neoforge": "21.1.250",
+                "format": 2, "pack_version": "test", "minecraft": "1.21.1", "neoforge": "21.1.258",
                 "base_url": "objects/",
                 "bundles": [{"asset": bname, "sha256": sha256(objdir / bname), "size": (objdir / bname).stat().st_size}],
                 "files": files,

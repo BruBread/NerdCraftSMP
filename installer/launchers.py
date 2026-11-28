@@ -302,8 +302,8 @@ if __name__ == "__main__":
         (game / "marker.txt").write_text("x")
         (mc / "launcher_profiles.json").write_text(json.dumps(
             {"profiles": {"keep": {"name": "Other"}}, "settings": {"x": 1}}))
-        add_profile(mc, game, "neoforge-21.1.250")
-        add_profile(mc, game, "neoforge-21.1.250")  # idempotent
+        add_profile(mc, game, "neoforge-21.1.258")
+        add_profile(mc, game, "neoforge-21.1.258")  # idempotent
         d = json.loads((mc / "launcher_profiles.json").read_text())
         assert d["settings"] == {"x": 1} and d["profiles"]["keep"] == {"name": "Other"}
         assert d["profiles"]["nerdcraft"]["gameDir"] == str(game)
@@ -314,15 +314,15 @@ if __name__ == "__main__":
         b = backup_for_tlauncher(mc, print)
         assert (b / "mods").is_dir() and (b / "options.txt").exists() and not (mc / "mods").exists()
 
-        inst = create_prism_instance(t / "instances", game, "1.21.1", "21.1.250")
+        inst = create_prism_instance(t / "instances", game, "1.21.1", "21.1.258")
         assert (inst / "minecraft" / "marker.txt").exists()
-        assert json.loads((inst / "mmc-pack.json").read_text())["components"][1]["version"] == "21.1.250"
-        create_prism_instance(t / "instances", game, "1.21.1", "21.1.250")  # re-run keeps junction
+        assert json.loads((inst / "mmc-pack.json").read_text())["components"][1]["version"] == "21.1.258"
+        create_prism_instance(t / "instances", game, "1.21.1", "21.1.258")  # re-run keeps junction
         cfg = (inst / "instance.cfg").read_text()
         assert cfg.count("MaxMemAlloc=") == 1 and "OverrideMemory=true" in cfg and "name=NerdCraft" in cfg
         os.rmdir(inst / "minecraft")  # remove junction only, never the target
 
-        vid = install_neoforge(java, t / "nf", "21.1.250", lambda s: None)
+        vid = install_neoforge(java, t / "nf", "21.1.258", lambda s: None)
         assert (t / "nf" / "versions" / vid / f"{vid}.json").exists()
         print("NeoForge temp install ok:", vid)
     print("self-check ok")
