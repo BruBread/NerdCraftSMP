@@ -186,7 +186,7 @@ def main():
     for sj in a.server_mods.glob("*.jar"):
         server_ids.update(read_mods_toml(sj)[0])
     for name, fid in jar_feature.items():
-        on_server = set(meta[name][0]) & server_ids
+        on_server = set(meta[name][0]) & server_ids - set(spec.get("client_optional", []))
         if on_server:
             fail(f"feature {fid}: {name} ({', '.join(on_server)}) is on the server; it must stay on clients")
     for f in features:

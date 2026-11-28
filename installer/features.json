@@ -5,9 +5,9 @@
     {
       "id": "anim", "name": "Player animations",
       "desc": "Punchy swings, walk animations and 3D skin layers. Guns still animate.",
-      "contents": "Punchy, Punchy Moves, Punchy Puppies, Not Enough Animations, Entity Model Features, Entity Texture Features, 7 EMF compat addons, Touch n Motion, 3D Skin Layers, Fresh Animations + FA+ packs, Fluid & Foolish pack",
+      "contents": "Punchy, Punchy Moves, Not Enough Animations, Entity Model Features, Entity Texture Features, 7 EMF compat addons, Touch n Motion, 3D Skin Layers, Fresh Animations + FA+ packs, Fluid & Foolish pack",
       "recommended": false,
-      "jars": ["punchy-3", "punchy-moves", "punchy_puppies", "notenoughanimations", "entity_model_features", "entity_texture_features", "emf_compat_", "touch_n_motion", "skinlayers3d"],
+      "jars": ["punchy-3", "punchy-moves", "notenoughanimations", "entity_model_features", "entity_texture_features", "emf_compat_", "touch_n_motion", "skinlayers3d"],
       "packs": ["FA+All_Extensions", "FreshAnimations", "Fluid & Foolish"],
       "patches": [
         {"file": "config/nerdanimations.properties", "format": "properties", "set": {"cosmetics": "false"}}
@@ -71,7 +71,7 @@
       "desc": "Echoes, muffled sounds through walls and extra block sounds.",
       "contents": "Sound Physics Remastered, Sounds, Rolling Tones",
       "recommended": false,
-      "jars": ["sound-physics-remastered", "sounds-", "rolling-tones"]
+      "jars": ["sounds-", "rolling-tones"]
     },
     {
       "id": "lights", "name": "Dynamic lights",
@@ -106,5 +106,7 @@
     "biomeBlendRadius": "0",
     "entityDistanceScaling": "0.5"
   },
+  "_client_optional": "Mod ids that are on the server but have no network code, so a feature may still leave them out.",
+  "client_optional": ["touch_n_motion"],
   "keep_on_update": ["options.txt", "servers.dat"]
 }
