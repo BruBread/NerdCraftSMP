@@ -13,6 +13,8 @@ RELEASE_URL = f"https://github.com/{REPO}/releases/download/{TAG}/"
 NOTES = "Files for the NerdCraft installer. Don't download these by hand."
 TREES = ["config", "defaultconfigs", "scripts", "moonlight-global-datapacks"]
 SKIP_EXT = {".bak", ".old", ".log"}
+# Per-player state our mods write into config/ (deaths, waypoints). Never ship the owner's copy.
+SKIP_FILES = {"config/nerdcompass-deaths.txt", "config/nerdcompass-waypoints.txt", "config/deathbeam-state.txt"}
 TEXT_EXT = {".txt", ".json", ".toml", ".properties", ".cfg", ".zs"}
 errors = []
 
@@ -290,8 +292,9 @@ def main():
     for tree in TREES:
         root = mc / tree
         for p in sorted(root.rglob("*")) if root.exists() else []:
-            if p.is_file() and p.suffix.lower() not in SKIP_EXT:
-                entries.append((p.relative_to(mc).as_posix(), p, None))
+            arc = p.relative_to(mc).as_posix()
+            if p.is_file() and p.suffix.lower() not in SKIP_EXT and arc not in SKIP_FILES:
+                entries.append((arc, p, None))
     entries += [(f"resourcepacks/{p.name}", p, pack_feature.get(p.name)) for p in pack_files]
     entries.append(("options.txt", options.encode("utf-8"), None))
 
